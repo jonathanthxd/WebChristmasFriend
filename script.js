@@ -190,7 +190,9 @@
     const open = ease.inOutCubic(seg(P, T.flap[0], T.flap[1]));
     el.flap.style.transform = 'rotateX(' + (168 * open).toFixed(2) + 'deg)';
     // Abierta del todo, la solapa pasa detrás de la carta.
-    el.flapLayer.style.zIndex = open > 0.5 ? '4' : '7';
+    el.flapLayer.style.zIndex = open > 0.5 ? '3' : '7';
+    // Once extracted, the paper must sit above every envelope surface.
+    el.letter.style.zIndex = P >= T.rise[1] ? '9' : '5';
 
     const sealT = seg(P, T.seal[0], T.seal[1]);
     const sealE = ease.inQuad(sealT);
@@ -226,6 +228,8 @@
       node.style.transform = envTransform;
       node.style.opacity = envOp.toFixed(3);
       node.style.visibility = envHidden ? 'hidden' : 'visible';
+      // Hide the fully opened hinge before the paper starts crossing it.
+      if (node === el.flapLayer && P >= T.rise[0]) node.style.visibility = 'hidden';
     }
 
     el.envShadow.style.transform =
@@ -238,7 +242,7 @@
     if (P < T.center[0]) {
       // Sale del sobre. Se recorta por abajo a la altura del borde del sobre.
       const r = ease.inOutCubic(seg(P, T.rise[0], T.rise[1]));
-      ly = lerp(M.yIn, M.yRiseEnd, r);
+      ly = lerp(M.yIn + bob, M.yRiseEnd, r);
       ls = M.sIn;
       lr = 0;
       const dBottom = envY + M.envH / 2 - 6 - ly;
