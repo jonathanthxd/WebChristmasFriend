@@ -28,7 +28,7 @@
     heroOut: [0.008, 0.065],
     seal:    [0.048, 0.094],
     flap:    [0.068, 0.17],
-    rise:    [0.16, 0.295],
+    rise:    [0.17, 0.30],
     center:  [0.30, 0.405],
     read:    [0.405, 0.775],
     leave:   [0.788, 0.878],
@@ -69,9 +69,9 @@
       s.style.setProperty('--dl', (Math.random() * 4.5).toFixed(2) + 's');
       if (big) {
         s.textContent = '✦';
-        s.style.fontSize = (10 + Math.random() * 8).toFixed(1) + 'px';
+        s.style.fontSize = (10 + Math.random() * 8).toFixed(3) + 'px';
       } else {
-        const size = (1.2 + Math.random() * 2.2).toFixed(1) + 'px';
+        const size = (1.2 + Math.random() * 2.2).toFixed(3) + 'px';
         s.style.width = size;
         s.style.height = size;
       }
@@ -192,7 +192,7 @@
     // Abierta del todo, la solapa pasa detrás de la carta.
     el.flapLayer.style.zIndex = open > 0.5 ? '3' : '7';
     // Once extracted, the paper must sit above every envelope surface.
-    el.letter.style.zIndex = P >= T.rise[1] ? '9' : '5';
+    el.letter.style.zIndex = P >= T.center[0] ? '9' : '5';
 
     const sealT = seg(P, T.seal[0], T.seal[1]);
     const sealE = ease.inQuad(sealT);
@@ -219,7 +219,7 @@
     const ce = seg(P, T.center[0], T.center[0] + 0.062);
     const ceIn = ease.inQuad(ce);
     const envY = bob + ceIn * vh * 0.22;
-    const envOp = 1 - ce;
+    const envOp = 1 - ease.inOutSine(ce);
     const envHidden = envOp <= 0.001;
     const envTransform =
       'translate(-50%,-50%) translate3d(0,' + envY.toFixed(1) + 'px,0) rotate(' +
@@ -229,7 +229,11 @@
       node.style.opacity = envOp.toFixed(3);
       node.style.visibility = envHidden ? 'hidden' : 'visible';
       // Hide the fully opened hinge before the paper starts crossing it.
-      if (node === el.flapLayer && P >= T.rise[0]) node.style.visibility = 'hidden';
+      if (node === el.flapLayer) {
+        const flapFade = 1 - ease.inOutSine(seg(P, T.flap[1], T.flap[1] + 0.025));
+        node.style.opacity = (envOp * flapFade).toFixed(4);
+        if (flapFade <= 0.001) node.style.visibility = 'hidden';
+      }
     }
 
     el.envShadow.style.transform =
@@ -257,7 +261,7 @@
       lr = -0.7 * u;
     } else if (P < T.leave[0]) {
       // Lectura: la carta se queda quieta.
-      ly = reduce ? 0 : Math.sin(t * 0.0011) * 2;
+      ly = reduce ? 0 : Math.sin(t * 0.0011) * 2 * ease.inOutSine(seg(P, T.center[1], T.center[1] + 0.035)) * (1 - ease.inOutSine(seg(P, T.leave[0] - 0.035, T.leave[0])));
     } else {
       // Se va volando.
       const lv = ease.inOutCubic(seg(P, T.leave[0], T.leave[1]));
@@ -284,8 +288,8 @@
       const y = M.tops[i] - scrolled;
       const posT = clamp((0.8 * V - y) / 88);
       const gateStart = i === 0 ? -0.09 : i * 0.035 - 0.04;
-      const gateT = clamp((q - gateStart) / 0.08);
-      const tt = ease.outCubic(Math.min(posT, gateT));
+      const gateT = clamp((q - gateStart) / 0.12);
+      const tt = ease.inOutSine(Math.min(posT, gateT));
       node.style.opacity = tt.toFixed(3);
       node.style.transform = 'translate3d(0,' + ((1 - tt) * 18).toFixed(1) + 'px,0)';
     }
@@ -326,7 +330,7 @@
     const rect = el.stage.getBoundingClientRect();
     P = clamp(-rect.top / M.range);
     if (!started) { Ps = P; started = true; }
-    const k = reduce ? 1 : 1 - Math.exp(-dtMs / 70);
+    const k = reduce ? 1 : 1 - Math.exp(-dtMs / 115);
     Ps += (P - Ps) * k;
     if (Math.abs(P - Ps) < 0.00015) Ps = P;
     if (!document.hidden && rect.bottom > 0 && rect.top < M.vh) {
