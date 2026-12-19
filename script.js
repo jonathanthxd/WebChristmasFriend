@@ -126,7 +126,7 @@
           if (f.x < -12) f.x = W + 12;
           else if (f.x > W + 12) f.x = -12;
         }
-        const x = f.x + Math.sin(now * 0.001 * f.swaySpd + f.ph) * f.swayAmp * 0.35;
+        const x = f.x + (reduce ? 0 : Math.sin(now * 0.001 * f.swaySpd + f.ph) * f.swayAmp * 0.35);
         ctx.beginPath();
         ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255,250,240,' + f.a.toFixed(2) + ')';
@@ -150,7 +150,7 @@
     M.yIn = 0.12 * M.envH + (M.lh * M.sIn) / 2;
     M.yRiseEnd = -(M.envH / 2 + 16 + (M.lh * M.sIn) / 2);
     M.viewH = el.letterView.clientHeight;
-    M.maxScroll = Math.max(0, el.letterInner.scrollHeight - M.viewH + Math.round(0.2 * M.viewH));
+    M.maxScroll = Math.max(0, el.letterInner.scrollHeight - M.viewH + Math.round(0.035 * M.viewH));
     M.range = Math.max(1, el.stage.offsetHeight - el.pin.offsetHeight);
     M.tops = el.reveals.map(n => n.offsetTop);
     snow.resize();
@@ -279,7 +279,7 @@
       const node = el.reveals[i];
       const y = M.tops[i] - scrolled;
       const posT = clamp((0.8 * V - y) / 88);
-      const gateStart = i === 0 ? -0.06 : i * 0.05 - 0.02;
+      const gateStart = i === 0 ? -0.09 : i * 0.035 - 0.04;
       const gateT = clamp((q - gateStart) / 0.08);
       const tt = ease.outCubic(Math.min(posT, gateT));
       node.style.opacity = tt.toFixed(3);
@@ -325,8 +325,10 @@
     const k = reduce ? 1 : 1 - Math.exp(-dtMs / 70);
     Ps += (P - Ps) * k;
     if (Math.abs(P - Ps) < 0.00015) Ps = P;
-    render(Ps, now);
-    snow.draw(now, dtMs / 1000);
+    if (!document.hidden && rect.bottom > 0 && rect.top < M.vh) {
+      render(Ps, now);
+      snow.draw(now, dtMs / 1000);
+    }
     requestAnimationFrame(frame);
   }
 
